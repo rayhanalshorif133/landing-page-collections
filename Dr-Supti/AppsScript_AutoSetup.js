@@ -37,7 +37,17 @@ function setupAllMonths() {
   Logger.log("All months (Nov 2026, Dec 2026, Jan 2027, Feb 2027) successfully created & formatted!");
 }
 
-function setupSingleMonth(ss, sheetTitle, year, monthNumber, totalDays) {
+// Official schedule overrides by sheet title
+var MONTH_SHIFTS = {
+  "December 2026": {
+    1: 'OFF', 2: 'OFF', 3: 'D', 4: 'N', 5: 'OFF', 6: 'OFF', 7: 'D', 8: 'N',
+    9: 'OFF', 10: 'D', 11: 'D', 12: 'N', 13: 'OFF', 14: 'OFF', 15: 'D', 16: 'N',
+    17: 'OFF', 18: 'D', 19: 'D', 20: 'N', 21: 'OFF', 22: 'OFF', 23: 'D', 24: 'N',
+    25: 'OFF', 26: 'OFF', 27: 'D', 28: 'N', 29: 'OFF', 30: 'OFF', 31: 'D'
+  }
+};
+
+function setupSingleMonth(ss, sheetTitle, year, monthNumber, totalDays, forceOverwriteShifts) {
   var sheet = ss.getSheetByName(sheetTitle);
   var isNew = false;
   if (!sheet) {
@@ -61,19 +71,20 @@ function setupSingleMonth(ss, sheetTitle, year, monthNumber, totalDays) {
   headerRange.setVerticalAlignment("middle");
   sheet.setRowHeight(1, 38);
 
-  // If new sheet or empty, populate with default rotation
+  // If new sheet or empty, populate with schedule/default rotation
   var existingLastRow = sheet.getLastRow();
-  var needValues = (isNew || existingLastRow < 2);
+  var needValues = (isNew || existingLastRow < 2 || forceOverwriteShifts === true);
 
-  // Default shift rotation: D, N, OFF, OFF, D, D, N...
+  // Default shift rotation fallback: D, N, OFF, OFF, D, D, N...
   var defaultShifts = ['D', 'N', 'OFF', 'OFF', 'D', 'D', 'N', 'OFF', 'OFF', 'D', 'N', 'OFF'];
+  var customMonthMap = MONTH_SHIFTS[sheetTitle];
 
   var values = [];
   for (var day = 1; day <= totalDays; day++) {
     var rowNum = day + 1;
-    var initShift = defaultShifts[(day - 1) % defaultShifts.length];
+    var initShift = customMonthMap ? (customMonthMap[day] || 'OFF') : defaultShifts[(day - 1) % defaultShifts.length];
 
-    // Read existing shift if already set
+    // Read existing shift if already set (unless forceOverwriteShifts is true)
     if (!needValues) {
       try {
         var existingVal = sheet.getRange(rowNum, 3).getValue();
@@ -168,7 +179,7 @@ function setupSingleMonth(ss, sheetTitle, year, monthNumber, totalDays) {
 
 // Quick individual runners:
 function setupDecember() {
-  setupSingleMonth(SpreadsheetApp.getActiveSpreadsheet(), "December 2026", 2026, 12, 31);
+  setupSingleMonth(SpreadsheetApp.getActiveSpreadsheet(), "December 2026", 2026, 12, 31, true);
 }
 
 function setupJanuary() {
